@@ -1,5 +1,6 @@
 from typing import Optional, NewType
 from Backend.AWCCWmiWrapper import AWCCWmiWrapper
+from Backend.NvidiaTemperature import NvidiaTemperature
 from wmi import WMI # type: ignore
 
 class NoAWCCWMIClass(Exception):
@@ -29,6 +30,7 @@ class AWCCThermal:
                 print(ex)
                 raise CannotInstAWCCWMI()
         self._awcc = awcc
+        self._nvidia = NvidiaTemperature()
         self._fanIdsAndRelatedSensorsIds = self._awcc.GetFanIdsAndRelatedSensorsIds()
         self._fanIds = [ id for id, _ in self._fanIdsAndRelatedSensorsIds ]
         self._sensorIds = [ id for _, ids in self._fanIdsAndRelatedSensorsIds for id in ids ]
@@ -50,7 +52,15 @@ class AWCCThermal:
     def getFanRelatedTemp(self, fanIdx: int) -> Optional[int]:
         if fanIdx >= len(self._fanIdsAndRelatedSensorsIds):
             return None
-        return self._awcc.GetSensorTemperature(self._fanIdsAndRelatedSensorsIds[fanIdx][1][0])
+        if fanIdx == self.GPUFanIdx:
+            gpu = self._nvidia.read()
+            if gpu is not None:
+                return gpu
+        sensors = self._fanIdsAndRelatedSensorsIds[fanIdx][1]
+        temp = self._awcc.GetSensorTemperature(sensors[0]) if sensors else None
+        if fanIdx == self.GPUFanIdx and (temp is None or not 0 < temp <= 125):
+            return None
+        return temp
 
     def getFanRPM(self, fanIdx: int) -> Optional[int]:
         if fanIdx >= len(self._fanIdsAndRelatedSensorsIds):
