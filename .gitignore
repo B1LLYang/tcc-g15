@@ -3,3 +3,5 @@
 dist
 build
 *.spec
+!g15-5510.spec
+.venv/

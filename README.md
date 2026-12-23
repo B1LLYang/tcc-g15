@@ -1,8 +1,49 @@
-# Thermal Control Center for Dell G15 (and others)
+# Thermal Control Center for Dell G15 5510
+
+Fork of [AlexIII/tcc-g15](https://github.com/AlexIII/tcc-g15) based on
+[ec63fa3](https://github.com/AlexIII/tcc-g15/tree/ec63fa3343c04396f2045809f6834afbbeaf26f4)
+(1.6.5 source). Original work by AlexIII and contributors. This fork retains the [GPL v3 license](LICENSE).
+
+## Dell G15 5510 适配说明
+
+在一台配备 i5-10200H 和 RTX 3050 Laptop GPU 的 G15 5510 上，戴尔 AWCC 的 GPU 传感器 6 连续返回 0 °C，同时 NVIDIA 驱动读数为 58–60 °C。CPU 温度和两个风扇的转速均能正常读取。
+
+- 主窗口、托盘和过热保护优先使用 NVIDIA 驱动自带的 NVML 读取第一块 NVIDIA 显卡的核心温度。读取失败时回退到戴尔 WMI。
+- 两个来源均无有效读数时显示 `--`，保留原有的温度缺失保护逻辑。启用 Fail-safe 后，持续缺失读数也可能触发 G Mode。
+- 修复深色界面下模式单选框和 Fail-safe 复选框不清晰的问题。CPU 温度、风扇控制和保护阈值逻辑保持不变。
+
+请从本仓库源码运行或构建。上游发布的安装包不包含此适配。运行前请先退出其他温控程序实例。
+
+## Changes in this fork
+
+On the tested G15 5510, Dell GPU sensor 6 repeatedly reported 0 °C while NVIDIA reported 58–60 °C. The app now reads GPU 0 through the driver's NVML library first and falls back to Dell WMI. The main window, tray and fail-safe share the same reading. If neither source returns a valid temperature, the UI shows `--` and the existing missing-temperature protection applies.
+
+The mode buttons and Fail-safe checkbox have explicit dark-theme indicators. CPU sensing and fan control still use Dell WMI. The NVML preference applies on all models running this fork. Only the single-NVIDIA-GPU configuration above was tested on hardware.
+
+### Run on Windows
+
+Exit any running copy first. From the repository root, use Python 3.12 in an elevated PowerShell window for WMI access.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe src\tcc-g15.py
+```
+
+To build the Windows executable with the checkbox image included, run these commands from the same directory.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install pyinstaller
+.\.venv\Scripts\python.exe -m PyInstaller g15-5510.spec
+```
+
+Keep `dist\tcc-g15\tcc-g15.exe` together with its `_internal` folder.
+
+## Upstream project notes
 
 Open-source alternative to AWCC*
 
-[Download link](https://github.com/AlexIII/tcc-g15/releases) *(Note: the app requires administrator privileges)*
+[Original releases](https://github.com/AlexIII/tcc-g15/releases) do not include the 5510 changes above.
 
 <img src="./screen-1.png" alt="Screenshot 1" width="600" />
 
@@ -75,16 +116,9 @@ If this alternative works out for you, you can safely remove from your PC:
 
 ## How It Works
 
-It is a PyQt-based GUI for the WMI Dell thermal control interface.
+It is a PySide6-based GUI for the WMI Dell thermal control interface.
 
 I have somewhat documented my findings on the WMI [here](WMI-AWCC-doc.md).
-
-## How to Run from the Source
-
-```
-python3 -m pip install -r ./requirements.txt
-python3 src\tcc-g15.py
-```
 
 ## About the AWCC Telemetry
 
