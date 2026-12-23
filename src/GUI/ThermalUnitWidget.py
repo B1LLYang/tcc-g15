@@ -63,11 +63,18 @@ class ThermalUnitWidget(QtWidgets.QWidget):
             self._title.hide()
             self._subTitle.show()
 
-    def setTemp(self, temp: int) -> None:
-        self._tempBar.setValue(temp)
+    def setTemp(self, temp: int | None) -> None:
+        self._temperature = temp
+        if temp is None:
+            self._tempBar.reset()
+            self._tempBar.createLabel().setText("-- °C")
+        else:
+            self._tempBar.setValue(temp)
 
-    def getTemp(self) -> int:
-        return self._tempBar.value()
+    _temperature: int | None = None
+
+    def getTemp(self) -> int | str:
+        return self._temperature if self._temperature is not None else "--"
 
     def setFanRPM(self, rpm: int) -> None:
         self._fanBar.setValue(rpm)

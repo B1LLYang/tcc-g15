@@ -100,7 +100,7 @@ class TCC_GUI(QtWidgets.QWidget):
     FAILSAFE_TRIGGER_DELAY_SEC = 8
     FAILSAFE_RESET_AFTER_TEMP_IS_OK_FOR_SEC = 60
     APP_NAME = "Thermal Control Center for Dell G15"
-    APP_VERSION = "1.6.5"
+    APP_VERSION = "1.6.5 + GPU and UI fixes"
     APP_DESCRIPTION = "This app is an open-source replacement for Alienware Control Center "
     APP_URL = "github.com/AlexIII/tcc-g15"
 
@@ -322,9 +322,9 @@ class TCC_GUI(QtWidgets.QWidget):
             cpuTemp = self._awcc.getFanRelatedTemp(self._awcc.CPUFanIdx)
             cpuRPM = self._awcc.getFanRPM(self._awcc.CPUFanIdx)
             # Update UI gauges
-            if gpuTemp is not None: self._thermalGPU.setTemp(gpuTemp)
+            self._thermalGPU.setTemp(gpuTemp)
             if gpuRPM is not None: self._thermalGPU.setFanRPM(gpuRPM)
-            if cpuTemp is not None: self._thermalCPU.setTemp(cpuTemp)
+            self._thermalCPU.setTemp(cpuTemp)
             if cpuRPM is not None: self._thermalCPU.setFanRPM(cpuRPM)
             # print(gpuTemp, gpuRPM, cpuTemp, cpuRPM)
 
@@ -363,7 +363,7 @@ class TCC_GUI(QtWidgets.QWidget):
             self.trayIcon = self.trayIcon.resizeForScreen() or self.trayIcon
             self.trayIcon.update((gpuTemp, cpuTemp), self._modeSwitch.getChecked() == ThermalMode.G_Mode.value)
             tray.setIcon(self.trayIcon)
-            tray.setToolTip(f"GPU:    {gpuTemp} °C    {gpuRPM} RPM\nCPU:    {cpuTemp} °C    {cpuRPM} RPM\nMode:    {self._modeSwitch.getChecked().replace('_', ' ')}")
+            tray.setToolTip(f"GPU:    {self._thermalGPU.getTemp()} °C    {gpuRPM} RPM\nCPU:    {self._thermalCPU.getTemp()} °C    {cpuRPM} RPM\nMode:    {self._modeSwitch.getChecked().replace('_', ' ')}")
             
             # Periodically save app settings
             self._saveAppSettings()
@@ -507,7 +507,43 @@ def runApp(startMinimized = False) -> int:
         errorExit("Couldn't instantiate AWCC WMI class.", "Make sure you're running as Admin.")
 
     mainWindow = TCC_GUI(awcc)
-    mainWindow.setStyleSheet(f"""
+    mainWindow.setStyleSheet(windowStyle())
+
+    if startMinimized:
+        mainWindow.showMinimized()
+        mainWindow.hide()
+    else:
+        mainWindow.show()
+
+    return app.exec()
+
+
+def windowStyle() -> str:
+    check = QtCore.QDir.fromNativeSeparators(resourcePath('icons/check.png'))
+    return f"""
+        QRadioButton::indicator, QCheckBox::indicator {{
+            width: 14px;
+            height: 14px;
+            border: 1px solid #ababab;
+            background: #202020;
+            border-radius: 3px;
+        }}
+        QRadioButton::indicator {{
+            border-radius: 8px;
+        }}
+        QRadioButton::indicator:checked {{
+            border-color: #26aaff;
+            background: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5,
+                stop:0.0 #26aaff, stop:0.52 #26aaff, stop:0.64 #202020, stop:1 #202020);
+        }}
+        QCheckBox::indicator:checked {{
+            border-color: #168de0;
+            background-color: #0078d4;
+            image: url("{check}");
+        }}
+        QRadioButton::indicator:hover, QCheckBox::indicator:hover {{
+            border-color: #ffffff;
+        }}
         QGauge {{
             border: 1px solid gray;
             border-radius: 3px;
@@ -534,12 +570,4 @@ def runApp(startMinimized = False) -> int:
         QComboBox::disabled {{
             color: {Colors.GREY.value};
         }}
-    """)
-
-    if startMinimized:
-        mainWindow.showMinimized()
-        mainWindow.hide()
-    else:
-        mainWindow.show()
-
-    return app.exec()
+    """
